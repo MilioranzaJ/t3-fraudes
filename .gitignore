@@ -1,0 +1,35 @@
+# Dados e resultados
+data/raw/
+data/processed/
+outputs/
+checkpoints/
+kaggle_datasets/
+*.pth
+*.pt
+*.ckpt
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# Notebooks
+.ipynb_checkpoints/
+
+# Segredos
+.env
+kaggle.json
+access_token
+.kaggle/
+
+# Sistema e editores
+.DS_Store
+.vscode/
+.idea/
+
+# Logs
+*.log
+logs/

@@ -1,0 +1,27 @@
+{
+  "seed": 2026,
+  "data_root": "/home/emily.tomadon/dataset/t3_fraudes/raw",
+  "supplemental_included": false,
+  "total_cases": 2751,
+  "total_images": 5128,
+  "splits": {
+    "train": {
+      "cases": 1925,
+      "images": 3588,
+      "authentic": 1663,
+      "forged": 1925
+    },
+    "val": {
+      "cases": 413,
+      "images": 770,
+      "authentic": 357,
+      "forged": 413
+    },
+    "test": {
+      "cases": 413,
+      "images": 770,
+      "authentic": 357,
+      "forged": 413
+    }
+  }
+}
