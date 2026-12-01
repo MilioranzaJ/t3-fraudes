@@ -41,7 +41,7 @@ def test_predict_and_score_without_sam(dataset):
     root, split = dataset
     output = root / "pred.csv"
     pipeline.main(["predict", "--data-root", str(root), "--split-csv", str(split), "--output", str(output), "--jobs", "1"])
-    predictions = pd.read_csv(output, dtype=str, keep_default_na=False)
+    predictions = score.read_predictions(output)
     assert predictions.loc[predictions["image_path"].str.contains("authentic"), "annotation"].eq("authentic").all()
     assert predictions.loc[predictions["image_path"].str.contains("forged"), "annotation"].ne("authentic").all()
     result = score.score(predictions, pd.read_csv(split, dtype=str, keep_default_na=False), root)
@@ -57,3 +57,30 @@ def test_test_split_requires_flag(dataset, tmp_path):
     frame.to_csv(test_csv, index=False)
     with pytest.raises(SystemExit):
         pipeline.main(["predict", "--data-root", str(root), "--split-csv", str(test_csv), "--output", str(tmp_path / "x.csv")])
+
+
+def test_calibration_and_checkpoint_guard(dataset, monkeypatch):
+    """A frozen validation configuration must reject a different SAM checkpoint."""
+    import json
+
+    root, split = dataset
+    sam = root / "sam_offline"
+    sam.mkdir()
+    weights = sam / "model.safetensors"
+    weights.write_bytes(b"fixture")
+    monkeypatch.setattr(pipeline, "SamRefiner", lambda *args: object())
+    monkeypatch.setattr(pipeline, "refined_variants",
+                        lambda image, detection, refiner: {"sam_and_hull": pipeline.hull_masks(detection)})
+    pipeline.main(["calibrate", "--data-root", str(root), "--val-csv", str(split),
+                   "--sam-model-dir", str(sam), "--output-dir", str(root), "--jobs", "1"])
+    config = root / "calibration.json"
+    report = json.loads(config.read_text())
+    assert report["split"] == "val"
+    assert len(report["curve"]) == len(pipeline.GATES) * len(pipeline.VARIANTS)
+    assert report["ablation"]["all_authentic"]["S"] == 0.5
+
+    weights.write_bytes(b"different fixture")
+    with pytest.raises(ValueError, match="Checkpoint"):
+        pipeline.main(["predict", "--data-root", str(root), "--split-csv", str(split),
+                       "--sam-model-dir", str(sam), "--config", str(config),
+                       "--output", str(root / "pred.csv"), "--jobs", "1"])

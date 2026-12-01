@@ -13,7 +13,7 @@ Melhor resultado da dupla dentro das regras do T3: **0,27535 no privado** e 0,27
 
 Código: `src/geometry/transform_uniqueness.py` (passos 1 a 3), `src/geometry/sam_refine.py` (passo 6) e `src/final_method/pipeline.py` (método completo, calibração e predição).
 
-## Resultados
+## Resultados históricos
 
 | Variante | S treino | S val | FP val | oF1 suplementares | Kaggle privado | Kaggle público |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -23,33 +23,26 @@ Código: `src/geometry/transform_uniqueness.py` (passos 1 a 3), `src/geometry/sa
 | Orientação livre + máscara unida | 0,5558 | 0,5551 | 0 | 0,3377 | 0,2749 | 0,2798 |
 | **Orientação livre + máscara unida + SAM (final)** | **0,5588** | **0,5573** | **0** | **0,3501** | **0,2754** | **0,2798** |
 
-Teste local (15%, rodado uma única vez): *a preencher com `notebooks/kaggle_local_test.ipynb`.*
+Os números históricos da tabela foram calculados com a implementação anterior. Use a avaliação oficial da versão revisada para os números finais do relatório. Os escores de competição vieram do Kaggle e devem ser acompanhados da captura e do link da versão submetida.
 
-## Protocolo
+## Protocolo revisado
 
-- Pesos e limiares escolhidos só no treino; o val e as 44 suplementares (sem as 4 que repetem imagens do treino) só conferem.
-- O teste local é usado uma vez, no fim, com o mesmo método submetido ao Kaggle.
-- Nenhum dado externo; o único modelo pré-treinado é o SAM genérico, sem pesos treinados nos dados da competição.
-- Métrica: implementação do oF1 oficial em `src/evaluation/recod_f1.py`.
-- Diagnóstico declarado: sondas no Kaggle (máscara de 1 pixel em toda imagem marcada) mediram que o método marca ~7% das autênticas do privado; elas não foram usadas para escolher limiares.
+- O split usa semente 2026, agrupamento por `case_id` e estratificação pelo tipo de caso. São 1.925 casos de treino e 413 em cada partição de validação e teste.
+- O pipeline carrega um SAM público com pesos congelados. Na validação, escolhe a combinação de limiar e variante com maior S oficial, desempata por menos falsos positivos e depois pelo maior limiar. As suplementares podem ser usadas para diagnóstico independente.
+- A calibração registra três variações da geometria e das máscaras, a variante selecionada e a configuração histórica `120 / sam_and_hull`. Todas usam o limiar selecionado para a comparação incremental, exceto a referência histórica. A tabela da versão revisada deve vir do campo `ablation` de `calibration.json`. A linha `with_sam_and_hull` usa o limiar selecionado e permite medir o efeito do SAM.
+- O teste final usa a configuração congelada uma vez. Se já houve uma avaliação, preserve suas predições e compute as métricas oficiais a partir delas. Ajustes posteriores devem ser identificados como outra versão.
+- Os notebooks de inferência usam o mesmo código e verificam os mesmos arquivos do SAM pelo hash. Guarde os relatórios de execução para comparar configuração, checkpoint, dispositivo e uso efetivo do refino.
+- O código oficial de métrica e RLE é creditado em `third_party/recodai_f1/README.md`. O detector, a política de união, a escolha de prompts e o uso do SAM como refino compõem o pipeline do grupo. Cite também qualquer ideia ou trecho reaproveitado de soluções públicas, se aplicável.
+- O diagnóstico histórico com máscaras de um pixel foi feito no Kaggle. A documentação histórica registra que essas sondas estimaram cerca de 7% de falsos positivos nas autênticas do privado e declara que elas não orientaram a escolha do limiar.
 
-## Como reproduzir
+## Resultados e evidências a preencher
 
-**No Kaggle** (Accelerator None, Internet conforme indicado):
+- **Validação:** arquivar a curva e os resultados de ablação oficiais. Discutir o risco de sobreajuste ao testar várias combinações.
+- **Teste local:** relatar S, acurácia, precisão, revocação, F1, matriz de confusão, oF1 nas forjadas detectadas e os resultados do baseline clássico congelado. O all-authentic vale **357/770 = 0,46364** nesse split. Anexar CSV, manifesto e relatório de métricas.
+- **Análise de erros e custo:** ilustrar verdadeiros e falsos positivos, fraudes perdidas e máscaras fragmentadas. Registrar calibragem, hardware e segundos por imagem. A avaliação final inclui o baseline clássico com o limiar fixado na validação.
+- **Competição:** anexar link da versão e captura dos dois scores. Calcular a posição correspondente no ranking privado final e discutir a diferença em relação ao teste local. Se os artefatos do Kaggle divergirem da configuração ou do pós-processamento local, identificá-los como versões distintas.
 
-1. `notebooks/kaggle_sam_refine.ipynb` — Internet **On**. Baixa o SAM, salva em `sam_offline` e compara as variantes de máscara no treino, no val e nas suplementares.
-2. `notebooks/kaggle_sam_submission.ipynb` — Internet **Off**; inputs: competição + Output do passo 1. Gera `submission.csv`.
-3. `notebooks/kaggle_local_test.ipynb` — Internet **Off**; inputs: competição + Output do passo 1; trocar `RODAR_TESTE = True`. Gera `predicoes_teste.csv`, as métricas complementares e a ablação no teste.
-
-**Localmente ou no cluster** (com a pasta da competição e o SAM salvo):
-
-```bash
-scripts/train.sh /caminho/da/competicao /caminho/sam_offline
-scripts/predict.sh /caminho/da/competicao /caminho/sam_offline data/splits/val.csv outputs/final/predicoes_val.csv
-scripts/predict.sh /caminho/da/competicao /caminho/sam_offline data/splits/test.csv outputs/final/predicoes_teste.csv --allow-test
-```
-
-`train.sh` recalcula o limiar `h1` no treino (0 FP) e, com o SAM, a variante de máscara. `predict.sh` gera o CSV de predições e calcula S, acurácia, precisão, revocação, F1, matriz de confusão e oF1 nas forjadas detectadas (`src/final_method/score.py`).
+Consulte o [README](../README.md) para os comandos e os artefatos de execução.
 
 ## Referências
 

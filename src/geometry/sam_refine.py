@@ -40,8 +40,8 @@ class SamRefiner:
 
         self.torch = torch
         self.device = device
-        self.processor = SamProcessor.from_pretrained(model_dir)
-        self.model = SamModel.from_pretrained(model_dir).eval().to(device)
+        self.processor = SamProcessor.from_pretrained(model_dir, local_files_only=True)
+        self.model = SamModel.from_pretrained(model_dir, local_files_only=True).eval().to(device)
 
     def embed(self, rgb: np.ndarray):
         inputs = self.processor(images=rgb, return_tensors="pt")

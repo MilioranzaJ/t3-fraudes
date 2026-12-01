@@ -1,53 +1,42 @@
-# T3 — Detecção de fraudes por cópia e colagem em imagens científicas
+# T3 — Detecção de cópia e colagem em imagens científicas
 
-Método final da dupla para o T3 de Visão Computacional, baseado na competição Kaggle [Recod.ai/LUC — Scientific Image Forgery Detection](https://www.kaggle.com/competitions/recodai-luc-scientific-image-forgery-detection): **RootSIFT com estimativa da transformação independente da orientação dos pares, máscara unida (origem + cópia numa instância) e refino da máscara com SAM**.
+O pipeline usa autocorrespondência RootSIFT, estima a transformação afim com RANSAC, une as regiões de origem e cópia e permite refinar a máscara com o SAM público `facebook/sam-vit-base`.
 
-| | S val | FP no val | oF1 suplementares | Kaggle privado | Kaggle público |
-| --- | --- | --- | --- | --- | --- |
-| Tudo autêntico | 0,4636 | 0 | 0 | 0,1845 | 0,3039 |
-| **Método final** | **0,5573** | **0 / 357** | **0,3501** | **0,2754** | **0,2798** |
+A submissão histórica documentada obteve **0,27535 privado** e **0,27977 público**. A calibração descrita abaixo gera a configuração da versão revisada. Veja [protocolo, resultados históricos e itens do relatório](docs/metodo_final.md).
 
-Descrição completa, ablação e protocolo: [`docs/metodo_final.md`](docs/metodo_final.md).
+## Reprodução
 
-## Estrutura
-
-| Caminho | Conteúdo |
-| --- | --- |
-| `src/geometry/transform_uniqueness.py` | RootSIFT global e hipóteses afins sem depender da orientação dos pares |
-| `src/geometry/sam_refine.py` | refino da máscara com SAM (`facebook/sam-vit-base`) |
-| `src/final_method/pipeline.py` | método completo: `calibrate` (escolhe o limiar no treino) e `predict` |
-| `src/final_method/score.py` | S oficial e métricas complementares a partir de um CSV de predições |
-| `src/baselines/` | SIFT/ORB e RootSIFT por painéis (base do detector) |
-| `src/evaluation/recod_f1.py` | implementação do oF1 usada nos experimentos |
-| `third_party/recodai_f1/` | métrica oficial do Kaggle, sem modificações |
-| `src/data/create_splits.py`, `data/splits/` | divisão treino/val/teste (70/15/15) agrupada por `case_id`, semente 2026 |
-| `data/flagged_base120.csv` | imagens de treino, val e suplementares marcadas com `h1 ≥ 120` (usado na calibração do SAM) |
-| `notebooks/` | notebooks autocontidos para o Kaggle (código embutido) |
-| `scripts/` | `train.sh`, `predict.sh` e os geradores dos notebooks |
-
-## Como rodar
-
-Instalação: `pip install -r requirements.txt`.
-
-**No Kaggle** (Accelerator None):
-
-1. `notebooks/kaggle_sam_refine.ipynb` — Internet **On**; input: competição. Baixa o SAM, salva em `sam_offline` e compara as variantes de máscara.
-2. `notebooks/kaggle_sam_submission.ipynb` — Internet **Off**; inputs: competição + Output do passo 1. Gera `submission.csv`.
-3. `notebooks/kaggle_local_test.ipynb` — Internet **Off**; inputs: competição + Output do passo 1; trocar `RODAR_TESTE = True`. Avalia o teste local uma única vez.
-
-**Localmente** (com a pasta da competição e o SAM salvo):
+Instale com `python -m pip install -r requirements.txt` e execute a partir da raiz do repositório. Obtenha a pasta `sam_offline` pelo notebook `notebooks/kaggle_sam_refine.ipynb` ou exporte localmente o mesmo checkpoint e processador do Hugging Face. Os CSVs com a divisão por caso estão em `data/splits/`.
 
 ```bash
 scripts/train.sh /caminho/da/competicao /caminho/sam_offline
-scripts/predict.sh /caminho/da/competicao /caminho/sam_offline data/splits/val.csv outputs/final/predicoes_val.csv
-scripts/predict.sh /caminho/da/competicao /caminho/sam_offline data/splits/test.csv outputs/final/predicoes_teste.csv --allow-test
+scripts/predict.sh /caminho/da/competicao /caminho/sam_offline
 ```
 
-Testes: `pytest -q`.
+O primeiro comando seleciona o limiar e o pós-processamento na validação e salva `outputs/final/calibration.json`, com a ablação, o custo e os SHA-256 dos arquivos do SAM. O detector geométrico e o SAM congelado dispensam treinamento de pesos. Defina `T3_DEVICE=cuda` para usar GPU nos scripts. `T3_CONFIG` permite apontar a predição para uma cópia congelada de `calibration.json`.
 
-## Regras respeitadas
+Congele e arquive a configuração antes da avaliação final. Se o teste ainda estiver intacto, faça a avaliação uma vez com um dos fluxos abaixo.
 
-- Só os dados de treino da competição (mais as imagens suplementares, usadas apenas como validação independente).
-- Único modelo pré-treinado: SAM genérico; nenhum peso treinado por terceiros nos dados da competição.
-- Limiares e variantes escolhidos no treino; val e suplementares só conferem; teste local usado uma vez.
-- Submissão no Kaggle com o mesmo método do teste local, sem internet.
+- **Local:** `scripts/predict.sh /caminho/da/competicao /caminho/sam_offline data/splits/test.csv outputs/final/predicoes_teste.csv --allow-test`.
+- **Kaggle:** anexe a competição e os artefatos `sam_offline` e `calibration.json` a `notebooks/kaggle_local_test.ipynb`, com internet desativada, e habilite `RODAR_TESTE`.
+- **Submissão à competição:** use os mesmos artefatos no notebook `notebooks/kaggle_sam_submission.ipynb` com internet desativada. Ele valida os IDs e gera `submission.csv`.
+
+O CSV local tem duas colunas, `case_id,annotation`. Guarde o arquivo `predicoes_teste.manifest.csv` ao lado dele, na mesma ordem. Ele mapeia cada linha ao caminho da imagem, pois o teste local permite a presença do mesmo caso nas duas classes. Para reavaliar predições, use `python -m src.final_method.score --predictions outputs/final/predicoes_teste.csv --split-csv data/splits/test.csv --data-root /caminho/da/competicao`. O avaliador também aceita a exportação histórica com `image_path` na própria tabela.
+
+Testes: `python -m pytest -q`. A implementação oficial exigida pelo T3 fica em `third_party/recodai_f1/`.
+
+## Fechamento do código
+
+1. Confirme a disponibilidade da competição e dos arquivos do SAM. No Kaggle, o notebook `kaggle_sam_refine.ipynb` prepara o output `sam_offline`. Os notebooks de inferência e validação rodam com **Internet Off**.
+2. Rode a calibração em `data/splits/val.csv` com `scripts/train.sh` ou `notebooks/kaggle_calibracao_validacao.ipynb`. Arquive `calibration.json` e confira a curva, as ablações, os falsos positivos e os hashes. Use os campos `config` e `sam_sha256` como referência congelada.
+3. Confirme se o teste local já foi executado. Se houver uma execução anterior, recupere as predições, o manifesto ou as colunas históricas de identificação, os logs e a configuração originais. Recalcule as métricas a partir desses arquivos. Se o teste estiver intacto, execute uma vez após congelar o método e guarde as predições, os manifestos, o JSON de métricas e o relatório da execução. O all-authentic esperado no teste local é 357/770.
+4. Rode o notebook de submissão com o mesmo `calibration.json` e o mesmo `sam_offline`. Confira o CSV contra `sample_submission.csv`, o tempo de execução e o relatório da inferência. Compare os hashes e a configuração com a execução local antes de associar o score do Kaggle ao método.
+5. Rode `python -m pytest -q` com Numba instalado. Inclua no commit os scripts, notebooks, split CSVs, `calibration.json`, predições, manifestos e relatórios de métricas. Como `outputs/` é ignorado, mova os artefatos finais para uma pasta rastreada antes de adicioná-los ao Git. Os pesos e os dados permanecem como insumos externos documentados.
+
+Para regenerar os notebooks de calibração, teste e submissão a partir do código rastreado:
+
+```bash
+python scripts/build_kaggle_calibration_notebook.py
+python scripts/build_kaggle_local_test_notebook.py
+python scripts/build_kaggle_sam_submission.py
+```

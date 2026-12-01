@@ -8,7 +8,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_kaggle_uniqueness_notebook as base
 
 base.FILES = tuple(f for f in base.FILES if not f.startswith("data/")) + (
-    "src/geometry/sam_refine.py", "data/flagged_base120.csv")
+    "src/geometry/sam_refine.py", "data/flagged_base120.csv",
+    "src/final_method/__init__.py", "src/final_method/score.py",
+    "third_party/recodai_f1/__init__.py", "third_party/recodai_f1/official_metric.py")
 ROOT = base.ROOT
 OUTPUT = ROOT / "notebooks/kaggle_sam_refine.ipynb"
 
@@ -24,13 +26,16 @@ O **SAM** (Segment Anything, Meta, pesos públicos `facebook/sam-vit-base`, trei
 - `sam_or_hull`: união das duas;
 - `sam_points`: SAM com caixa + 8 pontos positivos.
 
-Roda só nas imagens que o método atual já marca (398 do treino, 86 do val, 26 suplementares). A variante é escolhida **no treino** e conferida no val e nas suplementares.
+Roda só nas imagens que o método atual já marca (398 do treino, 86 do val, 26 suplementares). Este notebook registra o diagnóstico histórico e prepara o SAM. A seleção da nova versão é feita por `scripts/train.sh` na validação.
 
 Requisitos: **Internet ligada** (baixa o SAM), **GPU T4** se possível (com CPU funciona, mas leva várias horas), input = competição. O modelo é salvo no Output (`sam_offline`) para a submissão rodar sem internet.
 """
 
 SETUP = base.SETUP.replace("from src.geometry.transform_uniqueness import analyze\n",
                            "from src.geometry.sam_refine import VARIANTS, SamRefiner, base_detection, refined_variants\n")
+
+SETUP = SETUP.replace("from src.evaluation.recod_f1 import optimal_f1",
+                      "from src.final_method.score import mask_score as optimal_f1")
 
 DATA = """import torch
 roots = sorted({p.parent for p in INPUT.glob("**/train_images") if p.is_dir()})
