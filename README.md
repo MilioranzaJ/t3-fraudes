@@ -4,6 +4,21 @@ O pipeline usa autocorrespondência RootSIFT, estima a transformação afim com 
 
 A submissão histórica documentada obteve **0,27535 privado** e **0,27977 público**. A calibração descrita abaixo gera a configuração da versão revisada. Veja [protocolo, resultados históricos e itens do relatório](docs/metodo_final.md).
 
+## Teste local arquivado
+
+Os [artefatos da avaliação local](resultados/teste_local/) registram o resultado com limiar 120 e variante de máscara `sam_and_hull`. O recálculo das predições arquivadas com a métrica oficial confirmou **S = 0,55236**. O controle tudo autêntico obteve **S = 0,46364**.
+
+Para recalcular o escore a partir das predições salvas, instale as dependências e indique a raiz dos dados oficiais da competição, que contém `train_images/` e `train_masks/`. O comando só pontua o CSV existente.
+
+~~~bash
+python -m src.final_method.score \
+  --predictions resultados/teste_local/predicoes_teste.csv \
+  --split-csv data/splits/test.csv \
+  --data-root /caminho/da/competicao
+~~~
+
+O [manifesto](resultados/teste_local/predicoes_teste.manifest.csv) identifica cada imagem na mesma ordem das predições. Um mesmo `case_id` pode aparecer nas classes autêntica e forjada, por isso a correspondência usa também o caminho da imagem. Os [registros da calibração histórica](resultados/calibracao_historica/) documentam a seleção nos notebooks. O `calibration.json` consumido por `predict.sh` é gerado pelo fluxo revisado abaixo.
+
 ## Reprodução
 
 Instale com `python -m pip install -r requirements.txt` e execute a partir da raiz do repositório. Obtenha a pasta `sam_offline` pelo notebook `notebooks/kaggle_sam_refine.ipynb` ou exporte localmente o mesmo checkpoint e processador do Hugging Face. Os CSVs com a divisão por caso estão em `data/splits/`.

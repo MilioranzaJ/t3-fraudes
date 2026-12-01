@@ -1,0 +1,20 @@
+{
+  "imagens": 770,
+  "S_tudo_autentico": 0.4636363636363636,
+  "metodos": {
+    "metodo": {
+      "S": 0.5523556141774189,
+      "acuracia": 0.5623376623376624,
+      "precisao": 1.0,
+      "revocacao": 0.18401937046004843,
+      "F1": 0.310838445807771,
+      "matriz_confusao": {
+        "VP": 76,
+        "FP": 0,
+        "FN": 337,
+        "VN": 357
+      },
+      "oF1_forjadas_detectadas": 0.8988660910080589
+    }
+  }
+}

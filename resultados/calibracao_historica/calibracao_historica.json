@@ -1,0 +1,166 @@
+{
+  "tipo": "documentação retrospectiva da calibração nos notebooks",
+  "avaliador": "histórico",
+  "selecao_limiar": "maior S no treino com zero falsos positivos; desempate pelo maior limiar",
+  "limiar_h1": 120,
+  "variante_sam": "sam_and_hull",
+  "curva_limiar": {
+    "configuracao": "orientação livre com máscaras separadas, sem filtros adicionais",
+    "particoes": {
+      "train": {
+        "authentic": 1663,
+        "forged": 1925
+      },
+      "val": {
+        "authentic": 357,
+        "forged": 413
+      },
+      "supplemental": {
+        "forged": 44
+      }
+    },
+    "valores": [
+      {
+        "h1_min": 15,
+        "S_train": 0.5088328568226075,
+        "FP_train": 76,
+        "TP_train": 864,
+        "S_val": 0.5172605623699933,
+        "FP_val": 12,
+        "TP_val": 194
+      },
+      {
+        "h1_min": 20,
+        "S_train": 0.5094488782963449,
+        "FP_train": 54,
+        "TP_train": 762,
+        "S_val": 0.5118329657601821,
+        "FP_val": 11,
+        "TP_val": 170
+      },
+      {
+        "h1_min": 30,
+        "S_train": 0.5036786584336519,
+        "FP_train": 46,
+        "TP_train": 638,
+        "S_val": 0.504510495111929,
+        "FP_val": 11,
+        "TP_val": 145
+      },
+      {
+        "h1_min": 40,
+        "S_train": 0.5003016450001724,
+        "FP_train": 41,
+        "TP_train": 564,
+        "S_val": 0.4984283109859148,
+        "FP_val": 11,
+        "TP_val": 126
+      },
+      {
+        "h1_min": 60,
+        "S_train": 0.498110852726554,
+        "FP_train": 27,
+        "TP_train": 478,
+        "S_val": 0.4960082785136229,
+        "FP_val": 8,
+        "TP_val": 107
+      },
+      {
+        "h1_min": 80,
+        "S_train": 0.5001808040445821,
+        "FP_train": 11,
+        "TP_train": 447,
+        "S_val": 0.49757527307365645,
+        "FP_val": 4,
+        "TP_val": 96
+      },
+      {
+        "h1_min": 120,
+        "S_train": 0.49915214838967625,
+        "FP_train": 0,
+        "TP_train": 398,
+        "S_val": 0.4991503238200249,
+        "FP_val": 0,
+        "TP_val": 86
+      },
+      {
+        "h1_min": 160,
+        "S_train": 0.49650868594937597,
+        "FP_train": 0,
+        "TP_train": 367,
+        "S_val": 0.49729079935109954,
+        "FP_val": 0,
+        "TP_val": 81
+      }
+    ]
+  },
+  "comparacao_refino_com_limiar_fixo": [
+    {
+      "variante": "hull",
+      "oF1_detectadas_supplemental": 0.5715,
+      "S_supplemental": 0.3377,
+      "oF1_detectadas_train": 0.832,
+      "S_train": 0.5558,
+      "oF1_detectadas_val": 0.8189,
+      "S_val": 0.5551
+    },
+    {
+      "variante": "sam",
+      "oF1_detectadas_supplemental": 0.5901,
+      "S_supplemental": 0.3487,
+      "oF1_detectadas_train": 0.8583,
+      "S_train": 0.5587,
+      "oF1_detectadas_val": 0.8375,
+      "S_val": 0.5572
+    },
+    {
+      "variante": "sam_and_hull",
+      "oF1_detectadas_supplemental": 0.5925,
+      "S_supplemental": 0.3501,
+      "oF1_detectadas_train": 0.8591,
+      "S_train": 0.5588,
+      "oF1_detectadas_val": 0.8388,
+      "S_val": 0.5573
+    },
+    {
+      "variante": "sam_or_hull",
+      "oF1_detectadas_supplemental": 0.5773,
+      "S_supplemental": 0.3411,
+      "oF1_detectadas_train": 0.8355,
+      "S_train": 0.5562,
+      "oF1_detectadas_val": 0.8207,
+      "S_val": 0.5553
+    },
+    {
+      "variante": "sam_points",
+      "oF1_detectadas_supplemental": 0.5201,
+      "S_supplemental": 0.3073,
+      "oF1_detectadas_train": 0.8412,
+      "S_train": 0.5568,
+      "oF1_detectadas_val": 0.8171,
+      "S_val": 0.5549
+    }
+  ],
+  "fontes": [
+    {
+      "arquivo": "uniqueness_summary.json",
+      "sha256": "b84707cbe706217531a7c88c40e2c02c7dda8d4154f9d051bce210546718968e"
+    },
+    {
+      "arquivo": "uniqueness_train.csv",
+      "sha256": "e754460762b221a849f9467939b47aeaff48a9225aee3326706abb723f8bb5f8"
+    },
+    {
+      "arquivo": "uniqueness_val.csv",
+      "sha256": "f54f2f27807c4183ba516808cde90abbff6e921cfbb2a7283391c7804fd1ff7f"
+    },
+    {
+      "arquivo": "uniqueness_supplemental.csv",
+      "sha256": "c6e51664bdc6ae232c740da0e7d84144beb28cd199d94279b5b566d53eac5ea1"
+    },
+    {
+      "arquivo": "sam_results.csv",
+      "sha256": "a5b2d77d4a3523dd3f4abb77b9c76d8a5464f3027c002adc1ffc82336d512987"
+    }
+  ]
+}
